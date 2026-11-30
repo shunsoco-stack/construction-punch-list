@@ -1,0 +1,223 @@
+/* 絞り込みと重大度の基準 */
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: 0.18em;
+}
+
+.filterHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+
+.filterHeader h2,
+.resultHeading {
+  margin: 0;
+}
+
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.7rem 1rem;
+  align-items: end;
+}
+
+.overdueFilter,
+.severityOption {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.55rem;
+  cursor: pointer;
+}
+
+.overdueFilter input,
+.severityOption input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--accent, #275b49);
+}
+
+.severityGuide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--muted, #525f58);
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.severityGuide li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.resultHeading span {
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* 指摘一覧 */
+.issueList {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+
+.issueItem {
+  min-width: 0;
+}
+
+.issueLink {
+  display: grid;
+  min-height: 44px;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  border: 1px solid var(--border, #dce4df);
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--surface, #fff);
+  color: inherit;
+  text-decoration: none;
+}
+
+.issueLink:hover {
+  border-color: var(--accent, #275b49);
+}
+
+.issueLink:hover .issueTitle {
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+
+.issueSummary,
+.issueMeta {
+  min-width: 0;
+}
+
+.issueNumber,
+.issuePlace,
+.issueMeta {
+  color: var(--muted, #525f58);
+  font-size: 0.825rem;
+  overflow-wrap: anywhere;
+}
+
+.issueNumber {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin: 0 0 0.25rem;
+}
+
+.issuePlace {
+  margin: 0.15rem 0 0;
+}
+
+.issueTitle {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.issueMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+}
+
+.open {
+  background-color: #eef1ed;
+  color: #425047;
+}
+
+.in-progress {
+  background-color: #e9f0fa;
+  color: #274b78;
+}
+
+.review {
+  background-color: #fff1d5;
+  color: #794b18;
+}
+
+.verified {
+  background-color: #e2f1e8;
+  color: #275b46;
+}
+
+.hold {
+  background-color: #f3eaf5;
+  color: #69346b;
+}
+
+.overdue {
+  color: var(--danger, #9b332a);
+  font-weight: 650;
+}
+
+@container (min-width: 32rem) {
+  .issueLink {
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 32%);
+  }
+
+  .issueMeta {
+    display: grid;
+    justify-items: start;
+  }
+}
+
+/* 指摘登録 */
+.severityField {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.2rem 0.75rem 0.35rem;
+  border: 1px solid var(--border, #dce4df);
+  border-radius: 0.6rem;
+}
+
+.severityField legend {
+  padding: 0 0.25rem;
+  font-weight: 650;
+}
+
+/* 指摘の分類変更 */
+.categoryDetail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4rem;
+}
+
+.categoryDetail form {
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.25rem;
+}
+
+.categoryAction {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.35rem;
+  color: var(--accent, #275b49);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}

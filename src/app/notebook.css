@@ -1,0 +1,334 @@
+/* Home and priority cards */
+.dashboard-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 13px;
+  padding: clamp(17px, 3vw, 31px);
+  color: #f2f8f3;
+  background: radial-gradient(ellipse at 100% 0, #3b6453, transparent 60%), #1b3c31;
+  border-radius: 15px;
+}
+.dashboard-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #c1ddc8;
+  font-size: 0.79rem;
+  font-weight: 670;
+}
+.dashboard-heading h1 {
+  margin: 6px 0 4px;
+  font-size: clamp(1.65rem, 3.6vw, 2.55rem);
+}
+.dashboard-heading p {
+  color: #e1eee4;
+  font-size: 0.86rem;
+}
+.dashboard-date {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid #ffffff38;
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 0.83rem;
+}
+
+.priority-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.priority-card {
+  display: flex;
+  min-height: 90px;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.priority-card:hover {
+  border-color: #91b39c;
+}
+.priority-card[aria-pressed="true"] {
+  border-color: #87ab91;
+  box-shadow: inset 0 -3px #87ab91;
+}
+.priority-card > svg {
+  color: #486658;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.metric-icon {
+  display: grid;
+  flex: 0 0 39px;
+  min-height: 39px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e6f1e7;
+  color: #285d41;
+}
+.priority-red .metric-icon {
+  color: #a02930;
+  background: #fae9e9;
+}
+.priority-amber .metric-icon {
+  color: #80571d;
+  background: #f7eddb;
+}
+.metric-information {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-weight: 660;
+}
+.metric-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1;
+}
+.metric-value strong {
+  font-size: 1.75rem;
+  font-weight: 780;
+}
+
+.home-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(235px, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.priority-list,
+.handover-list,
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.priority-list li + li {
+  border-top: 1px solid #e7eee7;
+}
+.priority-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 63px;
+  padding: 7px 2px;
+  border-radius: 6px;
+}
+.priority-row:hover {
+  background: #f5f8f4;
+}
+.priority-row > .badge {
+  padding: 4px 8px;
+  min-width: 27px;
+}
+.priority-row-body,
+.priority-row-due {
+  display: grid;
+}
+.priority-row-body small,
+.priority-row-due small {
+  color: var(--muted);
+}
+.priority-row-due {
+  text-align: right;
+  font-size: 0.79rem;
+}
+.priority-row > svg {
+  color: #4b715e;
+}
+
+.handover-item {
+  padding: 12px 0;
+}
+.handover-item + .handover-item {
+  border-top: 1px solid var(--border);
+}
+.handover-top,
+.handover-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.81rem;
+}
+.handover-name {
+  display: flex;
+  gap: 7px;
+  justify-content: space-between;
+  min-height: 44px;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.handover-name:hover,
+.handover-count a:hover {
+  text-decoration: underline;
+}
+.handover-name svg {
+  flex-shrink: 0;
+}
+.handover-count a {
+  color: var(--accent);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+}
+.progress-track {
+  height: 6px;
+  background: #e8efe8;
+  border-radius: 9px;
+  margin-top: 8px;
+}
+.progress-track span {
+  display: block;
+  height: 100%;
+  background: #62a479;
+  border-radius: 9px;
+}
+.severity-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px 21px;
+  flex-wrap: wrap;
+  padding-block: 12px;
+  font-size: 0.86rem;
+}
+.severity-legend h2 {
+  font-size: 0.9rem;
+}
+
+/* Issue detail, photos and history */
+.detail-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.issue-facts dt,
+.print-facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.issue-facts dd,
+.print-facts dd {
+  margin-top: 1px;
+  font-weight: 690;
+}
+.photo-slot {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 8px;
+}
+.photo-slot :is(img, canvas, .photo-empty) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 12 / 7;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+.photo-slot img {
+  object-fit: contain;
+}
+.photo-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.history-list {
+  padding-left: 12px;
+  border-left: 2px solid #d6e6d9;
+  display: grid;
+  gap: 12px;
+}
+.history-list li {
+  position: relative;
+  padding-left: 4px;
+}
+.history-list li::before {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: -17px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #72a785;
+}
+.history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.history-heading span {
+  font-size: 0.79rem;
+}
+
+/* Compact tablet and phone layouts */
+@media (max-width: 1000px) {
+  .home-columns,
+  .detail-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .priority-grid {
+    gap: 5px;
+  }
+  .priority-card {
+    align-items: start;
+    min-height: 104px;
+    padding: 9px 6px;
+    gap: 5px;
+    flex-direction: column;
+  }
+  .priority-card > svg {
+    display: none;
+  }
+  .metric-icon {
+    min-height: 27px;
+    width: 27px;
+    flex-basis: 27px;
+    border-radius: 6px;
+  }
+  .metric-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .metric-information {
+    font-size: 0.69rem;
+  }
+  .metric-value strong {
+    font-size: 1.35rem;
+  }
+  .priority-row {
+    gap: 7px;
+  }
+  .priority-row > svg {
+    display: none;
+  }
+  .priority-row-due {
+    font-size: 0.7rem;
+  }
+  .priority-row-due small,
+  .priority-row-body small {
+    font-size: 0.7rem;
+  }
+  .photo-grid,
+  .print-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

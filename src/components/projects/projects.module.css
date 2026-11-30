@@ -1,0 +1,139 @@
+/* 案件一覧と基本情報 */
+.projectList {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.projectCard {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.sectionHeader,
+.cardCounts {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+
+.sectionHeader {
+  justify-content: space-between;
+}
+
+.sectionHeader h2,
+.sectionHeader p,
+.cardCounts {
+  margin: 0;
+}
+
+.sectionHeader h2 a,
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 0;
+}
+
+.facts dt,
+.remaining {
+  color: var(--muted, #525f58);
+  font-size: 0.875rem;
+}
+
+.facts dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.urgent {
+  color: var(--danger, #9b332a);
+}
+
+/* 場所ツリー */
+.tree,
+.branch {
+  margin: 0;
+  list-style: none;
+}
+
+.tree {
+  padding: 0;
+}
+
+.branch {
+  padding-inline-start: clamp(0.45rem, 2vw, 1.25rem);
+  border-inline-start: 1px solid var(--border, #dce4df);
+}
+
+.treeItem {
+  min-width: 0;
+}
+
+.areaRow {
+  display: flex;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 3rem;
+  flex-wrap: wrap;
+  padding: 0.15rem 0.125rem;
+  border-top: 1px solid var(--border, #dce4df);
+}
+
+.areaName {
+  min-width: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.remaining {
+  white-space: nowrap;
+}
+
+.areaActions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+
+.areaAction {
+  padding: 0 0.6rem;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--accent, #275b49);
+  background: transparent;
+  border: 0;
+  border-radius: 0.35rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.areaAction:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.areaEditor {
+  display: grid;
+  gap: 0.6rem;
+  border: 1px solid var(--border, #dce4df);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.areaEditor h3,
+.areaEditor p {
+  margin: 0;
+}
