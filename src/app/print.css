@@ -1,0 +1,102 @@
+/* Submission sheet */
+.print-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 17px;
+}
+.print-table {
+  min-width: 890px;
+  font-size: 0.78rem;
+}
+.print-table th:nth-child(4) {
+  width: 26%;
+}
+.print-table td:first-child,
+.print-table td:nth-child(9),
+.print-table td:nth-child(10) {
+  white-space: nowrap;
+}
+.print-footnote {
+  margin-top: 13px;
+  font-size: 0.78rem;
+}
+
+/* A4 submission output */
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  :root,
+  html,
+  body {
+    color: #000;
+    background: white;
+  }
+  body {
+    font-size: 9pt;
+  }
+  .app-shell {
+    display: block;
+  }
+  .app-sidebar,
+  .topbar,
+  .skip-link,
+  .app-notice,
+  .no-print {
+    display: none !important;
+  }
+  .app-main {
+    width: 100%;
+    margin: 0;
+  }
+  .print-page {
+    gap: 5mm;
+  }
+  .print-heading h1 {
+    font-size: 17pt;
+  }
+  .print-sheet {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .print-sheet .table-scroll {
+    overflow: visible;
+  }
+  .print-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 8pt;
+  }
+  .print-table thead {
+    display: table-header-group;
+  }
+  .print-table tr {
+    break-inside: avoid;
+  }
+  .print-table :is(th, td) {
+    padding: 1.5mm;
+    border: 1px solid #a7aea7;
+  }
+  .print-table th:nth-child(1),
+  .print-table th:nth-child(6) {
+    width: 6%;
+  }
+  .print-table th:nth-child(2) {
+    width: 13%;
+  }
+  .print-table th:nth-child(3) {
+    width: 14%;
+  }
+  .print-table th:nth-child(4) {
+    width: 18%;
+  }
+  .print-table th:nth-child(9),
+  .print-table th:nth-child(10) {
+    width: 11%;
+  }
+}
