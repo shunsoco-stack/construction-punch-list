@@ -4,3 +4,4 @@ const load = module.require.bind(module);
 load("./issues.test");
 load("./dates-seed.test");
 load("./backup-exports.test");
+load("./history-ids.test");

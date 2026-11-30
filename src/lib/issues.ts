@@ -39,12 +39,10 @@ export function appendHistory(
   if (!note && fields.kind === "comment") throw new Error("コメントを入力してください。");
   if (!note && fields.result === "returned") throw new Error("差し戻し理由を入力してください。");
   const existingIds = new Set(issue.history.map((entry) => entry.id));
-  let sequence = issue.history.length + 1;
-  let id = issue.id + "-h" + sequence;
-  while (existingIds.has(id)) {
-    sequence++;
-    id = issue.id + "-h" + sequence;
-  }
+  let id = "";
+  do {
+    id = "hist-" + crypto.randomUUID();
+  } while (existingIds.has(id) || id.length > 100);
   return {
     ...issue,
     status: fields.status ?? issue.status,

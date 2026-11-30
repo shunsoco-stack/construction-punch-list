@@ -1,5 +1,5 @@
-/* Cache only the notebook shell and immutable build assets. */
-const cacheName = "cpl-shell-v1";
+/* Cache the notebook shell, visited pages, and immutable build assets. */
+const cacheName = "cpl-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(["/", "/icon.svg"])));
@@ -19,9 +19,20 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(async () =>
-      (await caches.match(request)) ?? (await caches.match("/")) ?? Response.error(),
-    ));
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const cache = await caches.open(cacheName);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return (await caches.match(request))
+          ?? (await caches.match("/"))
+          ?? Response.error();
+      }
+    })());
   } else if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith((async () => {
       const cache = await caches.open(cacheName);
