@@ -12,14 +12,20 @@ import {
 import type { InspectionResult, Issue, Status } from "@/lib/types";
 import { useNotebook } from "../notebook-provider";
 
-export function IssueActions({ issue }: { issue: Issue }) {
+export function IssueActions({
+  issue,
+  onStatusChange,
+}: {
+  issue: Issue;
+  onStatusChange: () => void;
+}) {
   return (
     <div className="stack issue-actions">
       {issue.status === "review" && (
-        <IssueAction key={issue.status} issue={issue} mode="inspection" />
+        <IssueAction key={issue.status} issue={issue} mode="inspection" onSaved={onStatusChange} />
       )}
       {transitionOptions(issue.status).length > 0 && (
-        <IssueAction key={issue.status} issue={issue} mode="transition" />
+        <IssueAction key={issue.status} issue={issue} mode="transition" onSaved={onStatusChange} />
       )}
       <IssueAction issue={issue} mode="comment" />
     </div>
@@ -29,12 +35,15 @@ export function IssueActions({ issue }: { issue: Issue }) {
 function IssueAction({
   issue,
   mode,
+  onSaved,
 }: {
   issue: Issue;
   mode: "transition" | "inspection" | "comment";
+  onSaved?: () => void;
 }) {
   const { today, update } = useNotebook();
   const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
   const [result, setResult] = useState<InspectionResult>("ok");
   const inspection = mode === "inspection";
   const comment = mode === "comment";
@@ -47,11 +56,21 @@ function IssueAction({
     const date = String(data.get("date") ?? today);
     const author = String(data.get("author") ?? "");
     const note = String(data.get("note") ?? "");
+    setError("");
+    setFeedback("");
     try {
       if (date > today) throw new Error("今日までの日付を選んでください。");
+      if (today < issue.foundDate) {
+        throw new Error("端末の日付が指摘の発見日より前です。端末の日付を確認してください。");
+      }
       const saved = update((database) => {
         const current = database.issues.find(({ id }) => id === issue.id);
-        if (!current) throw new Error("この指摘が見つかりません。");
+        if (!current) {
+          throw new Error("この指摘はこの端末にありません。一覧から開き直してください。");
+        }
+        if (!comment && current.status !== issue.status) {
+          throw new Error("この指摘の状態が変わりました。現在の状態を確認してください。");
+        }
         const fields = { date, author, note };
         const changed =
           mode === "inspection"
@@ -64,7 +83,10 @@ function IssueAction({
       if (saved) {
         form.reset();
         setResult("ok");
-        setError("");
+        if (comment) setFeedback("コメントを保存しました。");
+        onSaved?.();
+      } else {
+        setError("保存できませんでした。入力内容はこのフォームに残っています。");
       }
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "変更を保存できませんでした。");
@@ -129,6 +151,7 @@ function IssueAction({
             {error}
           </p>
         )}
+        {feedback && <p role="status">{feedback}</p>}
         <button className="button" type="submit">
           {comment ? "コメントを保存" : inspection ? "確認結果を保存" : "状態を保存"}
         </button>

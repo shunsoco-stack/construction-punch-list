@@ -62,6 +62,7 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
+  min-width: 44px;
   max-width: 100%;
   width: fit-content;
   border-radius: 8px;
@@ -80,10 +81,36 @@
 .button-secondary {
   color: #24513b;
   background: var(--surface);
-  border-color: #bacec0;
+  border-color: #708779;
 }
 .button-secondary:hover:not(:disabled) {
   background: var(--accent-soft);
+}
+.button-danger {
+  background: var(--danger);
+}
+.button-danger:hover:not(:disabled) {
+  background: #7e1c23;
+}
+.confirm-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(calc(100% - 2rem), 30rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(16px, 5vw, 26px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+}
+.confirm-dialog::backdrop {
+  background: #142b28b3;
+}
+.confirm-dialog .actions {
+  gap: 12px;
 }
 .text-button,
 .back-link {
@@ -143,6 +170,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 15px;
 }
 .form-error {
@@ -168,7 +196,7 @@
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
-  border: 1px solid #bfcfc3;
+  border: 1px solid #708779;
   border-radius: 8px;
   background: #fff;
   color: var(--foreground);
@@ -216,17 +244,20 @@
 .file-control {
   position: relative;
   display: inline-flex;
+  max-width: 100%;
 }
 .file-control input:focus-visible + label {
-  outline: 3px solid #3c8e62;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .multiline {
   white-space: pre-wrap;
 }
 .table-scroll {
+  min-width: 0;
   overflow-x: auto;
   max-width: 100%;
+  overscroll-behavior-inline: contain;
 }
 .table-scroll table {
   border-collapse: collapse;

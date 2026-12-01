@@ -13,9 +13,27 @@ import { Icon } from "./icons";
 import { useNotebook } from "./notebook-provider";
 
 const priorities = [
-  { key: "overdue", label: "期限超過", icon: "alert", color: "red" },
-  { key: "critical", label: "引き渡し前のA指摘", icon: "clock", color: "amber" },
-  { key: "review", label: "確認待ち", icon: "check", color: "green" },
+  {
+    key: "overdue",
+    label: "期限超過",
+    icon: "alert",
+    color: "red",
+    empty: "期限を過ぎた未完了の指摘はありません。",
+  },
+  {
+    key: "critical",
+    label: "引き渡し前のA指摘",
+    icon: "clock",
+    color: "amber",
+    empty: "引き渡し前に対応が必要な重大度Aの指摘はありません。",
+  },
+  {
+    key: "review",
+    label: "確認待ち",
+    icon: "check",
+    color: "green",
+    empty: "再確認を待っている指摘はありません。",
+  },
 ] as const;
 
 export function HomeScreen() {
@@ -25,6 +43,7 @@ export function HomeScreen() {
 
   const { projects, areas, issues } = database;
   const totals = summarizeIssues(issues, today);
+  const selected = priorities.find((item) => item.key === priority);
   const projectNames = new Map(projects.map((project) => [project.id, project.name]));
   const rows = issues
     .filter((issue) => {
@@ -50,7 +69,7 @@ export function HomeScreen() {
         </time>
       </header>
 
-      <div className="metric-grid priority-grid" aria-label="対応が必要な指摘">
+      <div className="metric-grid priority-grid" role="group" aria-label="対応が必要な指摘">
         {priorities.map(({ key, label, icon, color }) => (
           <button
             key={key}
@@ -79,7 +98,7 @@ export function HomeScreen() {
           <div className="section-heading">
             <div>
               <h2 id="priority-title">今見るべき指摘</h2>
-              <p className="muted">{priorities.find((item) => item.key === priority)?.label}</p>
+              <p className="muted">{selected?.label}</p>
             </div>
             <span className="badge badge-neutral">{rows.length} 件</span>
           </div>
@@ -111,7 +130,9 @@ export function HomeScreen() {
               ))}
             </ul>
           ) : (
-            <p className="empty">該当する指摘はありません。</p>
+            <p className="empty" role="status">
+              {selected?.empty}
+            </p>
           )}
         </section>
 

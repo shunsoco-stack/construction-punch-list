@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/notebook-link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Loading, Missing } from "@/components/feedback";
 import { useNotebook } from "@/components/notebook-provider";
 import { issuesHref, newIssueHref, printHref, projectHref } from "@/lib/routes";
@@ -35,6 +35,7 @@ function ProjectFacts({ project }: { project: Project }) {
 export function ProjectsScreen() {
   const { database, today } = useNotebook();
   const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
   if (!database) return <Loading />;
 
   return (
@@ -45,12 +46,19 @@ export function ProjectsScreen() {
           <p className="muted">工事ごとの場所と是正指示を管理します。</p>
         </div>
         {!adding && (
-          <button className="button" type="button" onClick={() => setAdding(true)}>
+          <button ref={addButton} className="button" type="button" onClick={() => setAdding(true)}>
             案件を追加
           </button>
         )}
       </header>
-      {adding && <ProjectEditor onClose={() => setAdding(false)} />}
+      {adding && (
+        <ProjectEditor
+          onClose={() => {
+            setAdding(false);
+            requestAnimationFrame(() => addButton.current?.focus());
+          }}
+        />
+      )}
       {database.projects.length === 0 ? (
         <p className="empty">案件はまだありません。「案件を追加」から登録できます。</p>
       ) : (
@@ -100,6 +108,7 @@ export function ProjectsScreen() {
 function ProjectOverview({ project }: { project: Project }) {
   const { database, today } = useNotebook();
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
   if (!database) return <Loading />;
 
   const areas = database.areas.filter((area) => area.projectId === project.id);
@@ -136,6 +145,7 @@ function ProjectOverview({ project }: { project: Project }) {
               <button
                 className="button button-secondary"
                 type="button"
+                ref={editButton}
                 onClick={() => setEditing(true)}
               >
                 案件を編集
@@ -145,7 +155,15 @@ function ProjectOverview({ project }: { project: Project }) {
         </div>
         <ProjectFacts project={project} />
       </section>
-      {editing && <ProjectEditor project={project} onClose={() => setEditing(false)} />}
+      {editing && (
+        <ProjectEditor
+          project={project}
+          onClose={() => {
+            setEditing(false);
+            requestAnimationFrame(() => editButton.current?.focus());
+          }}
+        />
+      )}
       <dl className="metric-grid" aria-label="案件の指摘件数">
         <div className="metric">
           <dt>未完了</dt>

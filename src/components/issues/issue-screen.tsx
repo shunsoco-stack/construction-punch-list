@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/notebook-link";
+import { useRef } from "react";
 import { areaPath } from "@/lib/areas";
 import { isOverdue, issueNumber, STATUS_LABELS } from "@/lib/issues";
 import { issuesHref } from "@/lib/routes";
@@ -14,6 +15,7 @@ import { IssuePhotos } from "./issue-photos";
 
 export function IssueScreen({ issueId }: { issueId: string }) {
   const { database, today } = useNotebook();
+  const status = useRef<HTMLSpanElement>(null);
   if (!database) return <Loading />;
   const issue = database.issues.find((item) => item.id === issueId);
   const project = database.projects.find((item) => item.id === issue?.projectId);
@@ -33,7 +35,10 @@ export function IssueScreen({ issueId }: { issueId: string }) {
           <span className={`badge badge-${issue.severity}`}>
             {issue.severity} · {SEVERITY_DETAILS[issue.severity]}
           </span>
-          <span className="badge badge-neutral">{STATUS_LABELS[issue.status]}</span>
+          <span className="badge badge-neutral" ref={status} tabIndex={-1} aria-live="polite">
+            <span className="visually-hidden">状態</span>
+            {STATUS_LABELS[issue.status]}
+          </span>
         </div>
       </header>
       <div className="detail-columns">
@@ -67,7 +72,7 @@ export function IssueScreen({ issueId }: { issueId: string }) {
           <IssuePhotos issue={issue} />
           <IssueHistory entries={issue.history} />
         </div>
-        <IssueActions key={issue.id} issue={issue} />
+        <IssueActions key={issue.id} issue={issue} onStatusChange={() => status.current?.focus()} />
       </div>
     </div>
   );

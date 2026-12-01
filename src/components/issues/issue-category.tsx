@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNotebook } from "@/components/notebook-provider";
 import { replaceIssue } from "@/lib/issues";
 import type { Issue } from "@/lib/types";
@@ -11,9 +11,10 @@ export function categoryOptions(issues: Issue[]): string[] {
 }
 
 export function IssueCategory({ issue }: { issue: Issue }) {
-  const { database, save } = useNotebook();
+  const { database, update } = useNotebook();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
+  const editButton = useRef<HTMLButtonElement>(null);
 
   if (!database) return null;
   const options = categoryOptions(database.issues);
@@ -21,12 +22,11 @@ export function IssueCategory({ issue }: { issue: Issue }) {
   function close() {
     setEditing(false);
     setError("");
+    requestAnimationFrame(() => editButton.current?.focus());
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!database) return;
-
     const values = new FormData(event.currentTarget);
     const category = String(values.get("category") ?? "").trim();
     if (!category) {
@@ -35,8 +35,15 @@ export function IssueCategory({ issue }: { issue: Issue }) {
     }
 
     try {
-      if (save(replaceIssue(database, { ...issue, category }))) close();
-      else setError("分類を保存できませんでした。端末の保存領域を確認してください。");
+      const saved = update((current) => {
+        const latest = current.issues.find(({ id }) => id === issue.id);
+        if (!latest) {
+          throw new Error("この指摘はこの端末にありません。一覧から開き直してください。");
+        }
+        return replaceIssue(current, { ...latest, category });
+      });
+      if (saved) close();
+      else setError("分類を保存できませんでした。入力した分類はこのフォームに残っています。");
     } catch (error) {
       setError(error instanceof Error ? error.message : "分類の入力を確認してください。");
     }
@@ -65,7 +72,7 @@ export function IssueCategory({ issue }: { issue: Issue }) {
               ))}
             </datalist>
             {error && (
-              <p className="notice" role="alert">
+              <p className="form-error" role="alert">
                 {error}
               </p>
             )}
@@ -84,6 +91,7 @@ export function IssueCategory({ issue }: { issue: Issue }) {
             <button
               type="button"
               className={styles.categoryAction}
+              ref={editButton}
               onClick={() => setEditing(true)}
             >
               分類を変更

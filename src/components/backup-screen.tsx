@@ -1,33 +1,44 @@
 "use client";
 
-import { useId, useState, type ChangeEvent } from "react";
+import { useId, useRef, useState, type ChangeEvent } from "react";
 import { parseBackup, serializeBackup } from "@/lib/backup";
 import { downloadFile } from "@/lib/download";
+import { ConfirmAction } from "./confirm-action";
 import { Icon } from "./icons";
 import { useNotebook } from "./notebook-provider";
 
 export function ResetButton() {
   const { reset, database } = useNotebook();
   return (
-    <button
-      type="button"
-      className="button button-secondary"
+    <ConfirmAction
+      label="既定データに戻す"
+      title="既定データに戻す"
+      description="この端末で追加・変更した案件、指摘、写真をすべて消去します。残しておきたい記録は、先にバックアップを書き出してください。"
+      confirmLabel="データを消去して戻す"
+      failure="デモデータに戻せませんでした。ブラウザでこのサイトのデータを保存できるか確認してください。"
       disabled={!database}
-      onClick={() => {
-        if (window.confirm("この端末の変更を消去し、既定のデモデータに戻しますか？")) reset();
-      }}
-    >
-      既定データに戻す
-    </button>
+      onConfirm={reset}
+    />
   );
 }
 
 export function BackupScreen() {
-  const { database, save, today } = useNotebook();
+  const { database, restore, today, recoveryRequired } = useNotebook();
   const inputId = useId();
-  const [preview, setPreview] = useState<ReturnType<typeof parseBackup> | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<{
+    json: string;
+    projects: number;
+    issues: number;
+  } | null>(null);
+  const [reading, setReading] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
+
+  function dismissPreview() {
+    setPreview(null);
+    inputRef.current?.focus();
+  }
 
   async function readFile(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -37,12 +48,35 @@ export function BackupScreen() {
     setPreview(null);
     setFeedback("");
     setError("");
+    setReading(true);
     try {
       if (file.size > 12 * 1024 * 1024)
-        throw new Error("バックアップファイルは 12 MB 以下にしてください。");
-      setPreview(parseBackup(await file.text()));
+        throw new Error("12 MB 以下のバックアップファイルを選んでください。");
+      const json = await file.text();
+      const data = parseBackup(json);
+      setPreview({ json, projects: data.projects.length, issues: data.issues.length });
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "ファイルを読み込めませんでした。");
+    } finally {
+      setReading(false);
+    }
+  }
+
+  function restorePreview() {
+    if (!preview) return;
+    setError("");
+    try {
+      if (restore(preview.json)) {
+        dismissPreview();
+        setFeedback("バックアップを復元しました。");
+      } else {
+        setError(
+          "バックアップを保存できませんでした。ブラウザの保存設定や空き容量を確認してください。",
+        );
+      }
+    } catch (problem) {
+      dismissPreview();
+      setError(problem instanceof Error ? problem.message : "ファイルを復元できませんでした。");
     }
   }
 
@@ -57,11 +91,16 @@ export function BackupScreen() {
       <section className="panel stack">
         <h2>書き出し・読み込み</h2>
         <p>案件、場所、指摘、対応履歴、写真をまとめて扱います。</p>
+        {recoveryRequired && (
+          <p className="notice">
+            端末の記録を読み取れないため、デモデータを表示しています。保存済みのバックアップがあれば、ここから復元できます。
+          </p>
+        )}
         <div className="actions">
           <button
             type="button"
             className="button"
-            disabled={!database}
+            disabled={!database || recoveryRequired}
             onClick={() => {
               if (database)
                 downloadFile(
@@ -75,10 +114,12 @@ export function BackupScreen() {
           </button>
           <span className="file-control">
             <input
+              ref={inputRef}
               id={inputId}
               type="file"
               className="visually-hidden"
               accept=".json,application/json"
+              disabled={!database || reading}
               onChange={readFile}
             />
             <label htmlFor={inputId} className="button button-secondary">
@@ -86,31 +127,19 @@ export function BackupScreen() {
             </label>
           </span>
         </div>
+        {reading && <p role="status">バックアップファイルを確認しています。</p>}
         {preview && (
           <div className="notice stack">
-            <p>
-              案件 {preview.projects.length} 件・指摘 {preview.issues.length}{" "}
-              件を読み込みました。復元すると、この端末のデータを置き換えます。
+            <p role="status">
+              案件 {preview.projects} 件・指摘 {preview.issues} 件を読み込みました。
+              復元すると、この端末のデータを置き換えます。
             </p>
             <div className="actions">
-              <button
-                type="button"
-                className="button"
-                onClick={() => {
-                  if (save(preview)) {
-                    setPreview(null);
-                    setFeedback("バックアップを復元しました。");
-                  }
-                }}
-              >
-                このデータを復元する
-              </button>
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => setPreview(null)}
-              >
+              <button type="button" className="button button-secondary" onClick={dismissPreview}>
                 キャンセル
+              </button>
+              <button type="button" className="button button-danger" onClick={restorePreview}>
+                このデータを復元する
               </button>
             </div>
           </div>

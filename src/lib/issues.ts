@@ -1,4 +1,4 @@
-import { areaAncestors } from "./areas";
+import { areaAncestors, areaPath } from "./areas";
 import { isDate } from "./dates";
 import type { Area, Database, HistoryEntry, HistoryFields, Issue, Severity, Status } from "./types";
 
@@ -19,11 +19,11 @@ const transitions: Record<Status, Status[]> = {
 };
 
 export function canTransition(from: Status, to: Status): boolean {
-  return transitions[from]?.includes(to) ?? false;
+  return Object.hasOwn(transitions, from) && transitions[from].includes(to);
 }
 
 export function transitionOptions(status: Status): Status[] {
-  return status === "review" ? [] : [...transitions[status]];
+  return status === "review" || !Object.hasOwn(transitions, status) ? [] : [...transitions[status]];
 }
 
 export function appendHistory(
@@ -90,6 +90,9 @@ export function createIssue(
   if (!area || area.projectId !== fields.projectId) {
     throw new Error("この案件の場所を選択してください。");
   }
+  if (!database.projects.some((project) => project.id === fields.projectId)) {
+    throw new Error("案件が見つかりません。");
+  }
   const title = fields.title.trim();
   const description = fields.description.trim();
   const category = fields.category.trim();
@@ -107,6 +110,7 @@ export function createIssue(
       (max, issue) => (issue.projectId === fields.projectId ? Math.max(max, issue.number) : max),
       0,
     ) + 1;
+  if (!Number.isSafeInteger(number)) throw new Error("この案件の指摘番号が上限に達しました。");
   const issue: Issue = {
     ...fields,
     id: crypto.randomUUID(),
@@ -130,6 +134,11 @@ export interface IssueFilters {
   status?: Status;
   assignee?: string;
   overdue?: boolean;
+  query?: string;
+}
+
+function normalizeSearch(value: string): string {
+  return value.normalize("NFKC").trim().toLowerCase();
 }
 
 export function filterIssues(
@@ -138,6 +147,7 @@ export function filterIssues(
   today: string,
   areas: Area[] = [],
 ): Issue[] {
+  const query = normalizeSearch(filters.query ?? "");
   return issues.filter(
     (issue) =>
       (!filters.projectId || issue.projectId === filters.projectId) &&
@@ -147,7 +157,17 @@ export function filterIssues(
       (!filters.severity || issue.severity === filters.severity) &&
       (!filters.status || issue.status === filters.status) &&
       (!filters.assignee || issue.assignee === filters.assignee) &&
-      (!filters.overdue || isOverdue(issue, today)),
+      (!filters.overdue || isOverdue(issue, today)) &&
+      (!query ||
+        [
+          issue.title,
+          issue.description,
+          issue.category,
+          issue.assignee,
+          issue.reporter,
+          issueNumber(issue.number),
+          areaPath(areas, issue.areaId),
+        ].some((value) => normalizeSearch(value).includes(query))),
   );
 }
 

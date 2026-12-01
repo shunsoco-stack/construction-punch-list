@@ -6,7 +6,7 @@ import type { Project } from "@/lib/types";
 type Props = { project?: Project; onClose: () => void };
 
 export function ProjectEditor({ project, onClose }: Props) {
-  const { database, today, save } = useNotebook();
+  const { database, today, update } = useNotebook();
   const [error, setError] = useState("");
   if (!database) return null;
 
@@ -22,8 +22,6 @@ export function ProjectEditor({ project, onClose }: Props) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!database) return;
-
     const values = new FormData(event.currentTarget);
     const fields = {
       name: String(values.get("name") ?? "").trim(),
@@ -34,9 +32,8 @@ export function ProjectEditor({ project, onClose }: Props) {
     };
 
     try {
-      const next = upsertProject(database, fields, project?.id);
-      if (save(next)) onClose();
-      else setError("案件を保存できませんでした。端末の保存領域を確認してください。");
+      if (update((current) => upsertProject(current, fields, project?.id))) onClose();
+      else setError("案件を保存できませんでした。入力内容はこのフォームに残っています。");
     } catch (error) {
       setError(error instanceof Error ? error.message : "入力内容を確認してください。");
     }
@@ -85,7 +82,7 @@ export function ProjectEditor({ project, onClose }: Props) {
           </label>
         </div>
         {error && (
-          <p className="notice" role="alert">
+          <p className="form-error" role="alert">
             {error}
           </p>
         )}

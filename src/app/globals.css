@@ -17,6 +17,7 @@
   --accent-soft: #e8f3eb;
   --sidebar: #142b28;
   --danger: #a02930;
+  --focus: #126044;
   --shadow: 0 3px 10px #22352d09;
   --radius: 14px;
 }
@@ -59,7 +60,7 @@ input:disabled + label {
 }
 
 :focus-visible {
-  outline: 3px solid #3c8e62;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -102,6 +103,7 @@ a {
 }
 
 .app-sidebar {
+  --focus: #b8e7bf;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -157,6 +159,9 @@ a {
   border-radius: 9px;
   color: #c0d2c8;
   font-weight: 650;
+}
+.app-navigation a:focus-visible {
+  outline-offset: -3px;
 }
 .app-navigation a:hover {
   color: #fff;
@@ -230,6 +235,7 @@ a {
   top: 10px;
   left: 10px;
   padding: 10px 16px;
+  min-height: 44px;
   background: white;
   border-radius: 8px;
   transform: translateY(-150%);
@@ -240,6 +246,9 @@ a {
 
 /* Narrow screens */
 @media (max-width: 760px) {
+  html {
+    scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
   .app-shell {
     display: block;
   }
