@@ -84,6 +84,7 @@ export function IssueList({
 }
 
 type Filters = {
+  query: string;
   areaId: string;
   severity: Severity | "";
   status: Status | "";
@@ -92,6 +93,7 @@ type Filters = {
 };
 
 const emptyFilters: Filters = {
+  query: "",
   areaId: "",
   severity: "",
   status: "",
@@ -102,11 +104,14 @@ const emptyFilters: Filters = {
 function ProjectIssueList({ project }: { project: Project }) {
   const { database, today } = useNotebook();
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [selectedProject, setSelectedProject] = useState(project.id);
+  const [projectChoice, setSelectedProject] = useState(project.id);
   if (!database) return <Loading />;
 
   const areas = database.areas.filter((area) => area.projectId === project.id);
   const projectIssues = database.issues.filter((issue) => issue.projectId === project.id);
+  const selectedProject = database.projects.some(({ id }) => id === projectChoice)
+    ? projectChoice
+    : project.id;
   const assignees = [...new Set(projectIssues.map(({ assignee }) => assignee))].sort(
     (first, second) => first.localeCompare(second, "ja"),
   );
@@ -114,6 +119,7 @@ function ProjectIssueList({ project }: { project: Project }) {
     projectIssues,
     {
       projectId: project.id,
+      query: filters.query,
       areaId: filters.areaId || undefined,
       severity: filters.severity || undefined,
       status: filters.status || undefined,
@@ -159,6 +165,15 @@ function ProjectIssueList({ project }: { project: Project }) {
             絞り込みを解除
           </button>
         </div>
+        <label className="field">
+          キーワード
+          <input
+            type="search"
+            value={filters.query}
+            onChange={(event) => updateFilter("query", event.target.value)}
+            placeholder="例：洗面室、建具、001"
+          />
+        </label>
         <div className={styles.filterGrid}>
           <label className="field">
             案件
@@ -253,7 +268,19 @@ function ProjectIssueList({ project }: { project: Project }) {
         <h2 className={styles.resultHeading} id="issue-result-title" aria-live="polite">
           {result.length} 件 <span className="muted">/ 全 {projectIssues.length} 件</span>
         </h2>
-        <IssueList issues={result} />
+        {projectIssues.length === 0 ? (
+          <div className="panel stack">
+            <p>この案件には指摘がまだありません。場所を選んで指摘を登録できます。</p>
+            <Link className="button button-secondary" href={newIssueHref(project.id)}>
+              最初の指摘を登録する
+            </Link>
+          </div>
+        ) : (
+          <IssueList
+            issues={result}
+            emptyText="条件に合う指摘はありません。キーワードや絞り込み条件を見直してください。"
+          />
+        )}
       </section>
     </div>
   );

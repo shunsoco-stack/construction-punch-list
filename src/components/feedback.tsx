@@ -12,7 +12,9 @@ export function Missing({ label }: { label: string }) {
   return (
     <section className="panel stack">
       <h1>{label}が見つかりません</h1>
-      <p className="muted">この端末の案件一覧から開き直してください。</p>
+      <p className="muted">
+        開いたリンクに対応するデータがこの端末にありません。案件一覧から開き直してください。
+      </p>
       <Link className="button button-secondary" href="/projects">
         案件一覧へ
       </Link>

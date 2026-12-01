@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNotebook } from "@/components/notebook-provider";
 import { areaPath, upsertArea } from "@/lib/areas";
 import { remainingByArea } from "@/lib/stats";
@@ -20,25 +20,22 @@ function AreaEditor({
   target: Target;
   onClose: () => void;
 }) {
-  const { database, save } = useNotebook();
+  const { update } = useNotebook();
   const [error, setError] = useState("");
   const levelName = areaLevels[target.level] ?? "場所";
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!database) return;
 
     const values = new FormData(event.currentTarget);
     const name = String(values.get("name") ?? "").trim();
 
     try {
-      const next = upsertArea(
-        database,
-        { projectId, name, parentId: target.parentId },
-        target.area?.id,
+      const saved = update((current) =>
+        upsertArea(current, { projectId, name, parentId: target.parentId }, target.area?.id),
       );
-      if (save(next)) onClose();
-      else setError("場所を保存できませんでした。端末の保存領域を確認してください。");
+      if (saved) onClose();
+      else setError("場所を保存できませんでした。入力した名前はこのフォームに残っています。");
     } catch (error) {
       setError(error instanceof Error ? error.message : "入力内容を確認してください。");
     }
@@ -55,7 +52,7 @@ function AreaEditor({
         <input name="name" defaultValue={target.area?.name} required maxLength={80} autoFocus />
       </label>
       {error && (
-        <p className="notice" role="alert">
+        <p className="form-error" role="alert">
           {error}
         </p>
       )}
@@ -77,7 +74,7 @@ type BranchProps = {
   remaining: Record<string, number>;
   parentId: string | null;
   level: number;
-  onSelect: (target: Target) => void;
+  onSelect: (target: Target, button: HTMLButtonElement) => void;
 };
 
 function AreaBranch({ areas, byParent, remaining, parentId, level, onSelect }: BranchProps) {
@@ -103,7 +100,7 @@ function AreaBranch({ areas, byParent, remaining, parentId, level, onSelect }: B
                   className={styles.areaAction}
                   type="button"
                   aria-label={fullPath + "を変更"}
-                  onClick={() => onSelect({ parentId, level, area })}
+                  onClick={(event) => onSelect({ parentId, level, area }, event.currentTarget)}
                 >
                   変更
                 </button>
@@ -112,7 +109,9 @@ function AreaBranch({ areas, byParent, remaining, parentId, level, onSelect }: B
                     className={styles.areaAction}
                     type="button"
                     aria-label={fullPath + "に" + nextLevel + "を追加"}
-                    onClick={() => onSelect({ parentId: area.id, level: level + 1 })}
+                    onClick={(event) =>
+                      onSelect({ parentId: area.id, level: level + 1 }, event.currentTarget)
+                    }
                   >
                     {nextLevel}を追加
                   </button>
@@ -136,6 +135,7 @@ function AreaBranch({ areas, byParent, remaining, parentId, level, onSelect }: B
 
 export function AreaTree({ projectId, areas, issues }: TreeProps) {
   const [target, setTarget] = useState<Target | null>(null);
+  const editorTrigger = useRef<HTMLButtonElement | null>(null);
   const remaining = remainingByArea(issues, areas);
   const byParent = new Map<string | null, Area[]>();
 
@@ -143,6 +143,16 @@ export function AreaTree({ projectId, areas, issues }: TreeProps) {
     const siblings = byParent.get(area.parentId) ?? [];
     siblings.push(area);
     byParent.set(area.parentId, siblings);
+  }
+
+  function select(next: Target, button: HTMLButtonElement) {
+    editorTrigger.current = button;
+    setTarget(next);
+  }
+
+  function close() {
+    setTarget(null);
+    editorTrigger.current?.focus();
   }
 
   return (
@@ -155,7 +165,7 @@ export function AreaTree({ projectId, areas, issues }: TreeProps) {
         <button
           className="button button-secondary"
           type="button"
-          onClick={() => setTarget({ parentId: null, level: 0 })}
+          onClick={(event) => select({ parentId: null, level: 0 }, event.currentTarget)}
         >
           棟を追加
         </button>
@@ -166,7 +176,7 @@ export function AreaTree({ projectId, areas, issues }: TreeProps) {
           projectId={projectId}
           areas={areas}
           target={target}
-          onClose={() => setTarget(null)}
+          onClose={close}
         />
       )}
       {areas.length === 0 ? (
@@ -178,7 +188,7 @@ export function AreaTree({ projectId, areas, issues }: TreeProps) {
           remaining={remaining}
           parentId={null}
           level={0}
-          onSelect={setTarget}
+          onSelect={select}
         />
       )}
     </section>

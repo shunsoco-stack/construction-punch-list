@@ -2,7 +2,7 @@
 
 import Link from "@/components/notebook-link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Loading, Missing } from "@/components/feedback";
 import { useNotebook } from "@/components/notebook-provider";
 import { areaPath } from "@/lib/areas";
@@ -16,8 +16,10 @@ import styles from "./issues.module.css";
 const severities: Severity[] = ["A", "B", "C"];
 
 export function IssueEditor({ projectId }: { projectId: string }) {
-  const { database, today, save } = useNotebook();
+  const { database, today, update } = useNotebook();
   const [error, setError] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const submitted = useRef(false);
   const router = useRouter();
   if (!database) return <Loading />;
 
@@ -29,28 +31,38 @@ export function IssueEditor({ projectId }: { projectId: string }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!database) return;
+    if (submitted.current) return;
     const values = new FormData(event.currentTarget);
+    setError("");
 
     try {
-      const result = createIssue(database, {
-        projectId,
-        areaId: String(values.get("areaId") ?? ""),
-        title: String(values.get("title") ?? "").trim(),
-        description: String(values.get("description") ?? "").trim(),
-        category: String(values.get("category") ?? "").trim(),
-        severity: String(values.get("severity") ?? "") as Severity,
-        foundDate: String(values.get("foundDate") ?? ""),
-        reporter: String(values.get("reporter") ?? "").trim(),
-        assignee: String(values.get("assignee") ?? "").trim(),
-        dueDate: String(values.get("dueDate") ?? ""),
+      let id = "";
+      const saved = update((current) => {
+        const result = createIssue(current, {
+          projectId,
+          areaId: String(values.get("areaId") ?? ""),
+          title: String(values.get("title") ?? "").trim(),
+          description: String(values.get("description") ?? "").trim(),
+          category: String(values.get("category") ?? "").trim(),
+          severity: String(values.get("severity") ?? "") as Severity,
+          foundDate: String(values.get("foundDate") ?? ""),
+          reporter: String(values.get("reporter") ?? "").trim(),
+          assignee: String(values.get("assignee") ?? "").trim(),
+          dueDate: String(values.get("dueDate") ?? ""),
+        });
+        id = result.issue.id;
+        return result.database;
       });
 
-      if (save(result.database)) {
-        const href = issueHref(result.issue.id);
+      if (saved) {
+        submitted.current = true;
+        setLeaving(true);
+        const href = issueHref(id);
         if (isStaticNotebook) window.location.assign(href);
         else router.push(href);
-      } else setError("指摘を保存できませんでした。端末の保存領域を確認してください。");
+      } else {
+        setError("指摘を保存できませんでした。入力内容はこのフォームに残っています。");
+      }
     } catch (error) {
       setError(error instanceof Error ? error.message : "入力内容を確認してください。");
     }
@@ -69,7 +81,7 @@ export function IssueEditor({ projectId }: { projectId: string }) {
       </header>
       {areas.length === 0 ? (
         <section className="panel stack">
-          <p>指摘を登録するには場所が必要です。</p>
+          <p>指摘を登録するには、案件の場所ツリーで対象の場所を追加してください。</p>
           <div className="actions">
             <Link className="button" href={projectHref(projectId)}>
               場所を登録する
@@ -155,8 +167,8 @@ export function IssueEditor({ projectId }: { projectId: string }) {
             </p>
           )}
           <div className="actions">
-            <button className="button" type="submit">
-              指摘を登録する
+            <button className="button" type="submit" disabled={leaving}>
+              {leaving ? "指摘の詳細を開いています" : "指摘を登録する"}
             </button>
             <Link className="button button-secondary" href={issuesHref(project.id)}>
               キャンセル

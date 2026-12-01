@@ -132,14 +132,23 @@ function isDatabase(value: unknown): value is Database {
   );
 }
 
+export class BackupValidationError extends Error {}
+
+// 端末時計から独立して、保存内容の構造と日付の整合性を検証する。
 export function parseBackup(json: string): Database {
   let data: unknown;
   try {
     data = JSON.parse(json.replace(/^\uFEFF/, ""));
   } catch {
-    throw new Error("JSONファイルを読み取れませんでした。");
+    throw new BackupValidationError(
+      "JSONを読み取れませんでした。書き出したバックアップファイルを選び直してください。",
+    );
   }
-  if (!isDatabase(data)) throw new Error("なおしノートのバックアップ形式と一致しません。");
+  if (!isDatabase(data)) {
+    throw new BackupValidationError(
+      "なおしノートのバックアップ形式と一致しません。書き出したファイルを選び直してください。",
+    );
+  }
   return data;
 }
 

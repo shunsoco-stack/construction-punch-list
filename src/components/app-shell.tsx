@@ -69,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             デモ用の架空データです
           </span>
         </header>
-        <main id="main" className="app-main">
+        <main id="main" className="app-main" tabIndex={-1}>
           {notice && (
             <div className="notice app-notice" role="status">
               <p>{notice}</p>

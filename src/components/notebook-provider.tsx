@@ -1,61 +1,81 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { BackupValidationError } from "@/lib/backup";
 import { todayInJapan } from "@/lib/dates";
 import { createSeed } from "@/lib/seed";
-import { readDatabase, STORAGE_KEY, writeDatabase } from "@/lib/storage";
+import { readDatabase, restoreBackup, STORAGE_KEY, writeDatabase } from "@/lib/storage";
 import type { Database } from "@/lib/types";
 
 type Notebook = {
   database: Database | null;
   today: string;
   notice: string;
+  recoveryRequired: boolean;
   save: (next: Database) => boolean;
   update: (change: (current: Database) => Database) => boolean;
+  restore: (json: string) => boolean;
   reset: () => boolean;
   clearNotice: () => void;
 };
 
 const NotebookContext = createContext<Notebook | null>(null);
+const recoveryNotice =
+  "この端末の保存データを読み取れません。保存内容を保持したままデモを表示しています。バックアップ画面でファイルを復元するか、デモデータに戻してください。";
+const temporaryNotice =
+  "この端末の保存先を利用できません。変更はページを開いている間だけ保持されます。必要に応じてバックアップを書き出してください。";
 
 export function NotebookProvider({ children }: { children: ReactNode }) {
   const [database, setDatabase] = useState<Database | null>(null);
   const [today, setToday] = useState("");
   const [notice, setNotice] = useState("");
+  const [recoveryRequired, setRecoveryRequired] = useState(false);
   const currentDatabase = useRef<Database | null>(null);
+  const recovering = useRef(false);
   const temporary = useRef(false);
 
   useEffect(() => {
     const now = new Date();
     const updateDate = () => setToday(todayInJapan(new Date()));
     let initial: Database;
-    let message = "";
+    let invalid = false;
+    let unavailable = false;
     try {
       const loaded = readDatabase(window.localStorage, now);
       initial = loaded.database;
-      message = loaded.notice;
-      if (loaded.needsWrite) writeDatabase(window.localStorage, initial);
+      invalid = loaded.source === "invalid";
+      if (loaded.source === "missing") writeDatabase(window.localStorage, initial);
     } catch {
       initial = createSeed(now);
-      temporary.current = true;
-      message = "端末の保存先を利用できません。入力内容はページを閉じるまで保持します。";
+      unavailable = true;
     }
 
     const initialize = window.setTimeout(() => {
       currentDatabase.current = initial;
+      recovering.current = invalid;
+      temporary.current = unavailable;
       setDatabase(initial);
       setToday(todayInJapan(now));
-      setNotice(message);
+      setRecoveryRequired(invalid);
+      setNotice(invalid ? recoveryNotice : unavailable ? temporaryNotice : "");
     }, 0);
 
     function sync(event: StorageEvent) {
       if (event.key !== STORAGE_KEY && event.key !== null) return;
       try {
+        if (event.storageArea !== window.localStorage) return;
         const loaded = readDatabase(window.localStorage, new Date());
-        if (loaded.needsWrite) writeDatabase(window.localStorage, loaded.database);
+        window.clearTimeout(initialize);
+        if (currentDatabase.current === null) setToday(todayInJapan(new Date()));
+        const wasRecovering = recovering.current || temporary.current;
+        recovering.current = loaded.source === "invalid";
+        temporary.current = false;
         currentDatabase.current = loaded.database;
         setDatabase(loaded.database);
-        if (loaded.notice) setNotice(loaded.notice);
+        setRecoveryRequired(recovering.current);
+        if (recovering.current || wasRecovering) {
+          setNotice(recovering.current ? recoveryNotice : "");
+        }
       } catch {
         setNotice("別のタブでの変更を読み取れませんでした。");
       }
@@ -72,28 +92,63 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  function save(next: Database) {
-    if (!temporary.current) {
-      try {
-        writeDatabase(window.localStorage, next);
-      } catch {
-        setNotice("保存できませんでした。端末の保存容量を確認するか、不要な写真を外してください。");
-        return false;
-      }
+  function persist(write: () => Database) {
+    let next: Database;
+    try {
+      next = write();
+    } catch (problem) {
+      if (problem instanceof BackupValidationError) throw problem;
+      const quotaExceeded =
+        problem instanceof DOMException && problem.name === "QuotaExceededError";
+      setNotice(
+        quotaExceeded
+          ? "ブラウザの保存容量が足りないため、変更を保存できませんでした。登録する写真を減らしてから再試行してください。"
+          : "この端末に変更を保存できませんでした。ブラウザのサイトデータの保存設定を確認してから再試行してください。",
+      );
+      return false;
     }
+    recovering.current = false;
+    temporary.current = false;
+    setRecoveryRequired(false);
     currentDatabase.current = next;
     setDatabase(next);
+    setNotice("");
     return true;
+  }
+
+  function save(next: Database) {
+    if (recovering.current) {
+      setNotice(recoveryNotice);
+      return false;
+    }
+    if (temporary.current) {
+      currentDatabase.current = next;
+      setDatabase(next);
+      setNotice(temporaryNotice);
+      return true;
+    }
+    return persist(() => {
+      writeDatabase(window.localStorage, next);
+      return next;
+    });
   }
 
   function update(change: (current: Database) => Database) {
     return currentDatabase.current ? save(change(currentDatabase.current)) : false;
   }
 
+  function restore(json: string) {
+    return persist(() => restoreBackup(window.localStorage, json));
+  }
+
   function reset() {
-    if (!save(createSeed(new Date()))) return false;
-    setNotice("既定のデモデータに戻しました。");
-    return true;
+    const resetSaved = persist(() => {
+      const seed = createSeed(new Date());
+      writeDatabase(window.localStorage, seed);
+      return seed;
+    });
+    if (resetSaved) setNotice("既定のデモデータに戻しました。");
+    return resetSaved;
   }
 
   return (
@@ -102,8 +157,10 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
         database,
         today,
         notice,
+        recoveryRequired,
         save,
         update,
+        restore,
         reset,
         clearNotice: () => setNotice(""),
       }}

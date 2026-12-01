@@ -1,25 +1,29 @@
-import { parseBackup } from "./backup";
+import { BackupValidationError, parseBackup } from "./backup";
 import { createSeed } from "./seed";
 import type { Database } from "./types";
 
 export const STORAGE_KEY = "cpl:v1";
 
-export function writeDatabase(storage: Storage, database: Database): void {
+export function writeDatabase(storage: Pick<Storage, "setItem">, database: Database): void {
   storage.setItem(STORAGE_KEY, JSON.stringify(database));
 }
 
-export function readDatabase(storage: Storage, now: Date) {
+export function restoreBackup(storage: Pick<Storage, "setItem">, json: string): Database {
+  const database = parseBackup(json);
+  writeDatabase(storage, database);
+  return database;
+}
+
+export function readDatabase(
+  storage: Pick<Storage, "getItem">,
+  now: Date,
+): { database: Database; source: "saved" | "missing" | "invalid" } {
   const saved = storage.getItem(STORAGE_KEY);
-  if (saved !== null) {
-    try {
-      return { database: parseBackup(saved), notice: "", needsWrite: false };
-    } catch {
-      return {
-        database: createSeed(now),
-        notice: "保存データを読み取れなかったため、既定のデモデータに戻しました。",
-        needsWrite: true,
-      };
-    }
+  if (saved === null) return { database: createSeed(now), source: "missing" };
+  try {
+    return { database: parseBackup(saved), source: "saved" };
+  } catch (problem) {
+    if (!(problem instanceof BackupValidationError)) throw problem;
+    return { database: createSeed(now), source: "invalid" };
   }
-  return { database: createSeed(now), notice: "", needsWrite: true };
 }
